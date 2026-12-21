@@ -1,0 +1,71 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>Compare builds · Rootbit Bench</title>
+<style>
+*{box-sizing:border-box}body{background:#0e1419;color:#eef4f7;margin:auto;max-width:1000px;padding:32px 5%;font:16px/1.5 system-ui}header,.actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid #36414b;padding-bottom:20px;font:bold 16px monospace}a,b,small{color:#7cecc4}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.05em;margin:30px 0 0}p,details{color:#b3c2cd}section{background:#182129;border:1px solid #34404a;padding:22px;border-radius:16px;margin:20px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px}label{display:block;border:1px dashed #556978;padding:18px;border-radius:10px;background:#111920;min-width:0}input{display:block;width:100%;margin-top:14px;color:#b3c2cd}button,input::file-selector-button{background:#2b3b47;color:white;border:0;border-radius:7px;font-weight:600;padding:10px;cursor:pointer}button{font-size:15px;padding:12px 18px}button:hover{filter:brightness(1.2)}#run{background:#7cecc4;color:#102422}button:disabled{opacity:.5}summary{cursor:pointer}code,pre{overflow-wrap:anywhere;white-space:pre-wrap;color:#cde1ec;font-size:13px}table{border-collapse:collapse;width:100%;text-align:right}th,td{padding:10px 4px;border-bottom:1px solid #35424a}th:first-child,td:first-child{text-align:left}#msg{color:#ffd292}#out{overflow-wrap:anywhere}h2{margin:0 0 10px}.scroll{overflow:auto}small{font:bold 12px monospace;letter-spacing:.06em}a{font-size:14px}button:focus-visible{outline:2px solid orange}</style>
+<header><span><b>◆</b> ROOTBIT / BENCH</span><a href="https://srmessisol.github.io/rootbit-bench/">Benchmark explorer ↗</a></header>
+<h1>Compare builds</h1><p id="intro"></p>
+<section><div class="grid"><label>01 · Baseline<input type=file id=a accept=".so"></label><label>02 · Candidate<input type=file id=b accept=".so"></label><label>03 · Fixtures <small id=optional></small><input type=file id=c accept=".json"></label></div>
+<p id=msg role=status></p><div class=actions><button id=demo>Try SPL Memo</button><button id=run>Compare files →</button></div></section>
+<section id=out hidden><small id=tag></small><h2 id=delta></h2><div class=scroll><table><thead><tr><th>File</th><th>Bytes</th><th>Code (.text)</th></tr></thead><tbody id=files></tbody></table></div><details><summary>SHA-256 fingerprints</summary><pre id=hash></pre></details><div id=compute hidden><h3>Compute units · p95</h3><div class=scroll><table><thead><tr><th>Group</th><th>Cases</th><th>Before</th><th>After</th></tr></thead><tbody id=cu></tbody></table></div><p id=logs></p></div><p id=note></p><button id=save>Download JSON</button></section>
+<details id=help><summary>Run a private comparison with LiteSVM</summary><p>Use trusted binaries only. In a Python 3.12 environment run:</p><pre>git clone https://github.com/SrMessiSOL/rootbit-bench.git
+cd rootbit-bench
+python -m pip install solders==0.29.0
+python server.py</pre><p>Choose the two files and a JSON fixture in the local window. Up to 12 MiB per file and 2,000 cases. Only the local runner receives the files. Example for a program that accepts text without accounts:</p><pre>{"cases":[{"name":"hello","group":"short","text":"Hello"}]}</pre><a href="https://github.com/SrMessiSOL/rootbit-bench">Account fixtures & limitations ↗</a></details>
+<script>
+const $=id=>document.getElementById(id),local=location.origin==='http://127.0.0.1:8765',ids=['a','b','c']
+$('intro').textContent=local?'Local LiteSVM · Compare two programs on identical fixtures. Files stay on this computer.':'Inspect two Solana .so files in your browser. Files stay on your device. Use the local runner for custom compute measurements.'
+$('optional').textContent=local?'REQUIRED':'OPTIONAL'
+let output
+function row(id,values){const r=$(id).insertRow();for(const v of values)r.insertCell().textContent=v}
+async function digest(buf){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),x=>x.toString(16).padStart(2,'0')).join('')}
+async function inspect(file){
+ const buf=await file.arrayBuffer(),v=new DataView(buf),u=new Uint8Array(buf)
+ const fail=()=>{throw Error(file.name+' — expected a supported Solana ELF64 binary.')}
+ if(u.length<64||v.getUint32(0)!==0x7f454c46||u[4]!==2||u[5]!==1||![247,263].includes(v.getUint16(18,true)))fail()
+ const long=i=>Number(v.getBigUint64(i,true)),short=i=>v.getUint16(i,true),base=long(40),stride=short(58),count=short(60),idx=short(62)
+ if(!count||idx>=count||stride<64||base+count*stride>u.length)fail()
+ const names=long(base+idx*stride+24)
+ let code=0
+ for(let i=0;i<count;i++){const off=base+i*stride,n=names+v.getUint32(off,true)
+ if(new TextDecoder().decode(u.subarray(n,n+6))==='.text\0'){code=long(off+32);if(long(off+24)+code>u.length)fail()}}
+ if(!code)fail()
+ return {name:file.name,bytes:u.length,textBytes:code,sha256:await digest(buf)}
+}
+async function run(sample){
+ $('out').hidden=true;$('msg').textContent='Checking inputs…'
+ document.querySelectorAll('button,input').forEach(x=>x.disabled=true)
+ try{
+ let [a,b,c]=ids.map(id=>$(id).files[0]),r,mode='Static inspection'
+ if(sample){
+ const d=await (await fetch('demo.json')).json()
+ const file=(s,n)=>new File([Uint8Array.from(atob(s),x=>x.charCodeAt(0))],n)
+ a=file(d.a,'memo1.so');b=file(d.b,'memo4.so');c=new File([d.fixture],'memo.json')
+ if(!local){r=d.report;mode='SPL Memo · recorded CI results'}
+ }
+ if(!a||!b||local&&!c)throw Error('Select both builds'+(local?' and a fixture.':'.'))
+ const inputs=[a,b,c].filter(Boolean)
+ if(inputs.some(x=>x.size>12582912))throw Error('Each file must be 12 MiB or smaller.')
+ const [x,y]=await Promise.all([inspect(a),inspect(b)])
+ let cases,fixtureHash
+ if(c){cases=JSON.parse(await c.text()).cases;if(!Array.isArray(cases)||!cases.length)throw Error('Expected a nonempty cases array.');fixtureHash=await digest(await c.arrayBuffer())}
+ if(local){$('msg').textContent='Simulating paired transactions…'
+ const resp=await fetch('/compare',{method:'POST',headers:{'X-Rootbit':'1','X-Lengths':inputs.map(x=>x.size).join(',')},body:new Blob(inputs)})
+ r=await resp.json();if(!resp.ok)throw Error(r.error);mode='Local execution · LiteSVM'}
+ if(r&&(x.sha256!==r.before.sha256||y.sha256!==r.after.sha256||fixtureHash!==r.fixtureHash))throw Error('Report fingerprints differ.')
+ output={mode,before:x,after:y,cases:cases?.length,fixtureHash,measurement:r}
+ $('files').replaceChildren();$('cu').replaceChildren()
+ for(const k of [x,y])row('files',[k.name,k.bytes,k.textBytes])
+ $('tag').textContent=mode.toUpperCase()
+ $('delta').textContent=x.sha256===y.sha256?'Identical files':y.bytes===x.bytes?'Same size, different files':Math.abs(100*(y.bytes/x.bytes-1)).toFixed(2)+'% '+(y.bytes<x.bytes?'smaller':'larger')
+ $('hash').textContent=[x.sha256,y.sha256,fixtureHash].filter(Boolean).join('\n')
+ $('compute').hidden=!r
+ if(r){for(const [name,g] of Object.entries(r.groups))row('cu',[name,g.n,g.before.p95,g.after.p95])
+ $('logs').textContent=r.programLogChanges+' of '+r.cases+' cases changed program logs. '+(r.failed?'Check failed. Review JSON for details.':'Performance and state checks passed.')}
+ $('note').textContent=r?'Logs are counted separately. Passing does not establish equivalent behavior.':'No execution or CU estimates. '+(c?cases.length+' cases supplied. ':'')+'Use the local runner below to measure CU.'
+ $('msg').textContent=sample?'Demo results use bundled Memo files only.':''
+ $('out').hidden=false
+ }catch(e){$('msg').textContent=e.message}finally{document.querySelectorAll('button,input').forEach(x=>x.disabled=false)}
+}
+$('demo').onclick=()=>run(true);$('run').onclick=()=>run(false)
+for(const id of ids)$(id).onchange=()=>{$('out').hidden=true;$('msg').textContent=''}
+$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:'application/json'}));a.download='rootbit-comparison.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+</script></html>

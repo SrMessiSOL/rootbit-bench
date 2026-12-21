@@ -4,7 +4,14 @@
 
 Memo 4 emitted the message in program logs while Memo 1 did not. All 128 log outputs changed. CI success is a performance check, not a statement of equivalence. Other programs are single-build baselines from Solders 0.29.0.
 
-Python 3.12. From the extracted folder:
+[Compare builds](https://srmessisol.github.io/rootbit-bench/compare.html) inspects ELF size, code size and fingerprints in your browser. The public Memo demo uses a CI snapshot. To simulate custom builds locally with Python 3.12:
+
+    python -m pip install solders==0.29.0
+    python server.py
+
+Use trusted binaries only. The server listens on 127.0.0.1:8765 and runs the CLI in a temporary folder. Stop with Ctrl+C. No remote upload. Reports can contain logs and account hashes. Up to 12 MiB per file, 2,000 fixtures and 90 seconds. This is not a sandbox for untrusted programs.
+
+### CLI · Python 3.12. From the extracted folder:
     
     python prepare.py
     python -m unittest -v
