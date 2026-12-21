@@ -7,7 +7,7 @@ Python 3.12. From the extracted folder:
     python -m pip install solders==0.29.0
     python bench.py compare --before memo1.so --after memo4.so --fixtures memo.json --limit 0
 
-Only inspect and unit tests have been validated locally. No CU results are bundled.
+[First Ubuntu run](https://github.com/SrMessiSOL/rootbit-bench/actions/runs/50743854161). Run python suite.py after compare to repeat Memo and measure four bundled programs.
 Compare writes report.json (including logs) and report.html (summary). Status 0 passed, 1 regression, changed output/state or execution error, 2 incomplete. Use a fresh output prefix per run.
 Two independent LiteSVM instances, same synthetic address and local payer. Each transaction simulates one instruction without committing state. Optional top-level program (base58) and accounts [{address,lamports,hex,owner}]. Cases have name, group, text or hex and optional keys [{address,writable}], payerSigner. No other signers or custom dependencies. Use trusted binaries only.
 Nearest-rank quantiles on paired successes by group. 64 distinct inputs/group here. P99 equals maximum. Logs are captured but excluded from comparison. Memo is primarily a logging program, so review those logs separately. No equivalence proof or mainnet prediction.
