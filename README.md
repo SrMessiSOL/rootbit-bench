@@ -1,4 +1,9 @@
-# Rootbit Bench | preview
+# Rootbit Bench
+
+[Interactive dashboard](https://srmessisol.github.io/rootbit-bench/) · [Reproduced run](https://github.com/SrMessiSOL/rootbit-bench/actions/runs/50744036775)
+
+Memo 4 emitted the message in program logs while Memo 1 did not. All 128 log outputs changed. CI success is a performance check, not a statement of equivalence. Other programs are single-build baselines from Solders 0.29.0.
+
 Python 3.12. From the extracted folder:
     
     python prepare.py

@@ -1,0 +1,20 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Rootbit Bench — Solana compute profiles</title>
+<style>*{box-sizing:border-box}body{background:#10151a;color:#f0f5f7;font:16px/1.55 system-ui;margin:auto;padding:4vw;max-width:1050px}header,section{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{border-bottom:1px solid #384049;padding-bottom:20px;font:700 18px monospace}a,b,small{color:#77edbe}a{font-size:14px}h1{font-size:clamp(32px,5vw,56px);letter-spacing:-.05em;line-height:1.1;margin-bottom:12px}p,footer{color:#b5c2cc}article{background:#192229;border:1px solid #34444e;padding:2vw 3vw;margin:24px 0;border-radius:14px}button{background:#26333e;color:white;border:none;padding:10px 14px;cursor:pointer;border-radius:6px}button[aria-pressed=true]{background:#77edbe;color:#10151a}h2{font-size:21px}aside{padding:12px 16px;border-left:3px solid #ffbf69;background:#302a23;color:#ffd090;margin:18px 0}table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:12px 6px;border-bottom:1px solid #36414a}td:first-child,th:first-child{text-align:left}small{display:block;font:13px monospace}footer{font-size:14px}i{display:block;height:5px;background:#77edbe;margin-top:6px}nav{display:flex;gap:6px}</style>
+<header><span><b>◆</b> ROOTBIT / BENCH</span><a href="https://github.com/SrMessiSOL/rootbit-bench">View on GitHub ↗</a></header>
+<h1>Solana compute profiles</h1><p>5 programs · 256 fixtures · 2 runs per build · LiteSVM via Solders 0.29.0</p>
+<article><section><h2>SPL Memo · paired builds</h2><nav id="controls"></nav></section>
+<table><thead><tr><th>Input</th><th>1.0.0</th><th>4.0.0</th><th>Δ CU</th></tr></thead><tbody id="pairs"></tbody></table>
+<aside>Output changed in 128 of 128 cases. Only v4 emitted the message text in program logs. Lower compute does not establish equivalent behavior.</aside>
+<p>64 ASCII messages (1–64 bytes) and 64 UTF-8 messages (384–762 bytes). Length and encoding both vary. Synthetic program ID, identical fixtures.</p></article>
+<article><h2>Standard programs · single-build baselines</h2><p>32 independent simulations per instruction. These are different workloads, not a ranking.</p><table><thead><tr><th>Program</th><th id="metric"></th><th>Max CU</th></tr></thead><tbody id="base"></tbody></table></article>
+<footer>Snapshot · 21 Dec 2026 · Ubuntu · built-in programs from LiteSVM. TransferChecked uses amounts 1–32, Create varies wallet and mint, Extend adds 1–32 entries. Nearest-rank percentiles. P99 equals maximum at these sample sizes. These are simulated transaction units, not fees or mainnet estimates.<p><a href="https://github.com/SrMessiSOL/rootbit-bench/actions/runs/50744036775">Verified run & artifacts ↗</a> · <a href="https://github.com/SrMessiSOL/rootbit-bench/blob/a7e59611bc4c373c2e10362d0ee6453fb6a8d311/suite.py">Method ↗</a></p></footer>
+<script>
+const data=[['ASCII', [329.921875,329,392,410],[285.171875,287,287,287]],['UTF-8',[6824.5,6790,8791,8998],[773,770,944,962]]],single=[['SPL Token','TransferChecked',105,105,105,105],['Token-2022','TransferChecked',1790,1790,1790,1790],['Associated Token Account','Create',15485.75,15017,21017,24017],['Address Lookup Table','Extend',8571,8418,12828,13122]]
+const labels=['Mean','P50','P95','P99'],el=id=>document.getElementById(id),fmt=x=>x.toLocaleString('en-US',{maximumFractionDigits:2})
+function render(j){
+el('metric').textContent=labels[j]+' CU'
+el('pairs').innerHTML=data.map(([n,a,b])=>'<tr><td>'+n+'</td><td>'+fmt(a[j])+'</td><td>'+fmt(b[j])+'</td><td><b>'+((b[j]/a[j]-1)*100).toFixed(1)+'%</b></td></tr>').join('')
+el('base').innerHTML=single.map(([n,op,...x])=>'<tr><td>'+n+'<small>'+op+'</small></td><td>'+fmt(x[j])+'<i style="width:'+100*x[j]/x[3]+'%"></i></td><td>'+fmt(x[3])+'</td></tr>').join('')
+Array.from(el('controls').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===j))}
+labels.forEach((l,i)=>{let b=document.createElement('button');b.textContent=l;b.onclick=()=>render(i);el('controls').append(b)});render(2)
+</script></html>

@@ -67,7 +67,10 @@ def compare(cases,left,right,tolerance):
         a,b=stats(x),stats(y)
         summary[name]=dict(n=len(x),before=a,after=b,regression=100*(b['p95']-a['p95'])>tolerance*a['p95'])
     failed=any(r['differences'] or r['before']['error'] or r['after']['error'] for r in rows) or any(s['regression'] for s in summary.values())
-    return dict(failed=failed,groups=summary,rows=rows,tolerancePct=tolerance)
+    def messages(row):
+        return [x for x in row.get('logs',[]) if x.startswith('Program log:')]
+    changed=sum(messages(a)!=messages(b) for a,b in zip(left,right))
+    return dict(programLogChanges=changed,failed=failed,groups=summary,rows=rows,tolerancePct=tolerance)
 
 def main():
     ap=argparse.ArgumentParser()
