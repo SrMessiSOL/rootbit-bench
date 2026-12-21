@@ -46,12 +46,14 @@ try:
         assert '128 cases' in p.inner_text('#history')
         p.click('#clear')
         assert '128 cases' not in p.inner_text('#history')
-        for k,n in zip('ab',['memo1.so','memo4.so']):
-            p.set_input_files('#'+k,n)
-        p.set_input_files('#c',dict(name='one.json',mimeType='application/json',buffer=b'{"cases":[{"text":"fresh"}]}'))
+        import base64
+        quote=json.loads(Path('quote.json').read_bytes())
+        for k in 'ab':
+            p.set_input_files('#'+k,dict(name=k+'.so',mimeType='application/octet-stream',buffer=base64.b64decode(quote[k])))
+        p.set_input_files('#c',dict(name='one.json',mimeType='application/json',buffer=json.dumps({'cases':json.loads(quote['fixture'])['cases'][:1]}).encode()))
         p.click('#run')
         p.wait_for_selector('#run:enabled',timeout=130000)
-        assert '1 cases' in p.inner_text('#delta'),p.inner_text('#msg')
+        assert '1 case' in p.inner_text('#delta'),p.inner_text('#msg')
         print('Custom browser run',p.inner_text('#cu'))
         browser.close()
 finally:
