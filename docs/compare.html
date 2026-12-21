@@ -5,7 +5,7 @@
 <h1>Compare builds</h1><p id="intro"></p>
 <section id="launch"><p><a href="https://srmessisol.github.io/rootbit-bench/pro.html">Run directly in your browser · Cloud Pro preview →</a></p><small>ROOTBIT CLOUD · BETA</small><h2>Run LiteSVM without installing it</h2><p>GitHub sign-in required. Compute and storage count toward your Codespaces quota and may incur charges. Files you select inside the workspace go to your GitHub environment.</p><div class="actions"><a href="https://codespaces.new/SrMessiSOL/rootbit-bench" target="_blank" rel="noopener">Open in GitHub Codespaces ↗</a><details><summary>How it works</summary><p>Confirm the workspace in GitHub. Wait for setup, then open port 8765 from Ports if the app doesn't open automatically. Keep it private. Use only trusted builds. Download your report, then stop the workspace and delete it when finished.</p></details></div></section><section><div class="grid"><label>01 · Baseline<input type=file id=a accept=".so"></label><label>02 · Candidate<input type=file id=b accept=".so"></label><label>03 · Fixtures <small id=optional></small><input type=file id=c accept=".json"></label></div>
 <p id=msg role=status></p><div class=actions><button id=demo>Try SPL Memo</button><button id=run>Compare files →</button></div></section>
-<section id=out hidden><small id=tag></small><h2 id=delta></h2><div class=scroll><table><thead><tr><th>File</th><th>Bytes</th><th>Code (.text)</th></tr></thead><tbody id=files></tbody></table></div><details><summary>SHA-256 fingerprints</summary><pre id=hash></pre></details><div id=compute hidden><h3>Compute units · p95</h3><div class=scroll><table><thead><tr><th>Group</th><th>Cases</th><th>Before</th><th>After</th></tr></thead><tbody id=cu></tbody></table></div><p id=logs></p></div><p id=note></p><button id=save>Download JSON</button></section>
+<section id=out hidden><small id=tag></small><h2 id=delta></h2><div class=scroll><table><thead><tr><th>File</th><th>Bytes</th><th>Code bytes</th></tr></thead><tbody id=files></tbody></table></div><details><summary>SHA-256 fingerprints</summary><pre id=hash></pre></details><div id=compute hidden><h3>Compute units · p95</h3><div class=scroll><table><thead><tr><th>Group</th><th>Cases</th><th>Before</th><th>After</th></tr></thead><tbody id=cu></tbody></table></div><p id=logs></p></div><p id=note></p><button id=save>Download JSON</button></section>
 <details id=help><summary>Run a private comparison with LiteSVM</summary><p>Use trusted binaries only. In a Python 3.12 environment run:</p><pre>git clone https://github.com/SrMessiSOL/rootbit-bench.git
 cd rootbit-bench
 python -m pip install solders==0.29.0
@@ -29,6 +29,21 @@ async function inspect(file){
  const fail=()=>{throw Error(file.name+' — expected a supported Solana ELF64 binary.')}
  if(u.length<64||v.getUint32(0)!==0x7f454c46||u[4]!==2||u[5]!==1||![247,263].includes(v.getUint16(18,true)))fail()
  const long=i=>Number(v.getBigUint64(i,true)),short=i=>v.getUint16(i,true),base=long(40),stride=short(58),count=short(60),idx=short(62)
+ if(!count&&base===0){
+  const start=long(32),size=short(54),n=short(56)
+  if(size<56||!n||start+n*size>u.length)fail()
+  let exec=0
+  for(let i=0;i<n;i++){
+    const p=start+i*size
+    if(v.getUint32(p,true)===1&&(v.getUint32(p+4,true)&1)){
+      const len=long(p+32)
+      if(long(p+8)+len>u.length)fail()
+      exec+=len
+    }
+  }
+  if(!exec)fail()
+  return {name:file.name,bytes:u.length,textBytes:exec,codeSource:'executable segments',sha256:await digest(buf)}
+ }
  if(!count||idx>=count||stride<64||base+count*stride>u.length)fail()
  const names=long(base+idx*stride+24)
  let code=0

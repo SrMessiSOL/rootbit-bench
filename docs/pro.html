@@ -20,6 +20,21 @@ async function inspect(file){
  const fail=()=>{throw Error(file.name+' — expected a supported Solana ELF64 binary.')}
  if(u.length<64||v.getUint32(0)!==0x7f454c46||u[4]!==2||u[5]!==1||![247,263].includes(v.getUint16(18,true)))fail()
  const long=i=>Number(v.getBigUint64(i,true)),short=i=>v.getUint16(i,true),base=long(40),stride=short(58),count=short(60),idx=short(62)
+ if(!count&&base===0){
+  const start=long(32),size=short(54),n=short(56)
+  if(size<56||!n||start+n*size>u.length)fail()
+  let exec=0
+  for(let i=0;i<n;i++){
+    const p=start+i*size
+    if(v.getUint32(p,true)===1&&(v.getUint32(p+4,true)&1)){
+      const len=long(p+32)
+      if(long(p+8)+len>u.length)fail()
+      exec+=len
+    }
+  }
+  if(!exec)fail()
+  return {name:file.name,bytes:u.length,textBytes:exec,codeSource:'executable segments',sha256:await digest(buf)}
+ }
  if(!count||idx>=count||stride<64||base+count*stride>u.length)fail()
  const names=long(base+idx*stride+24)
  let code=0
