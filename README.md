@@ -1,2 +1,14 @@
-# rootbit-bench
-Compare Solana program builds on identical fixtures. Track compute units, return data and account changes with LiteSVM.
+# Rootbit Bench | preview
+Python 3.12. From the extracted folder:
+    
+    python prepare.py
+    python -m unittest -v
+    python bench.py inspect --before memo1.so --after memo4.so --fixtures memo.json --out inspection
+    python -m pip install solders==0.29.0
+    python bench.py compare --before memo1.so --after memo4.so --fixtures memo.json --limit 0
+
+Only inspect and unit tests have been validated locally. No CU results are bundled.
+Compare writes report.json (including logs) and report.html (summary). Status 0 passed, 1 regression, changed output/state or execution error, 2 incomplete. Use a fresh output prefix per run.
+Two independent LiteSVM instances, same synthetic address and local payer. Each transaction simulates one instruction without committing state. Optional top-level program (base58) and accounts [{address,lamports,hex,owner}]. Cases have name, group, text or hex and optional keys [{address,writable}], payerSigner. No other signers or custom dependencies. Use trusted binaries only.
+Nearest-rank quantiles on paired successes by group. 64 distinct inputs/group here. P99 equals maximum. Logs are captured but excluded from comparison. Memo is primarily a logging program, so review those logs separately. No equivalence proof or mainnet prediction.
+Source binaries from https://github.com/LiteSVM/litesvm/tree/main/crates/litesvm/src/programs/elf (spl_memo-1.0.0.so and spl_memo-4.0.0.so). See prepare.py for hashes. SPL Memo is part of Solana Program Library, Apache-2.0. These are test artifacts, not verified deployments.
