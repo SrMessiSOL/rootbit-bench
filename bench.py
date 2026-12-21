@@ -77,7 +77,7 @@ def main():
     ap.add_argument('action',choices=['compare','inspect'])
     for key in ['before','after','fixtures']:
         ap.add_argument('--'+key,type=Path,required=True)
-    ap.add_argument('--limit',type=float,default=0)
+    ap.add_argument('--limit',type=float,default=0.0)
     ap.add_argument('--out',default='report')
     args=ap.parse_args()
     x,y,f=[p.read_bytes() for p in (args.before,args.after,args.fixtures)]

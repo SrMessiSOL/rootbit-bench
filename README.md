@@ -1,6 +1,6 @@
 # Rootbit Bench
 
-### [Cloud Pro preview](https://srmessisol.github.io/rootbit-bench/pro.html)
+### [Cloud Pro preview](https://rootbit.org/cloud/)
 
 Browser LiteSVM executes up to 256 cases in an isolated worker using the Rootbit Playground runtime pinned by SHA-256. Only CU and writable account data are compared. Local history stores the last 20 summaries without binaries. CI runs the bundled benchmarks on pull requests and publishes p95 deltas in Actions. No payment required.
 
