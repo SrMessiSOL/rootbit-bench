@@ -37,13 +37,17 @@ async function inspect(file){
  if(!code)fail()
  return {name:file.name,bytes:u.length,textBytes:code,sha256:await digest(buf)}
 }
+async function readJSON(resp,stage){
+ if(!resp.headers.get('Content-Type')?.includes('application/json'))throw Error(stage+' returned HTTP '+resp.status+' instead of JSON. Reopen the private port and retry.')
+ return resp.json()
+}
 async function run(sample){
  $('out').hidden=true;$('msg').textContent='Checking inputs…'
  document.querySelectorAll('button,input').forEach(x=>x.disabled=true)
  try{
  let [a,b,c]=ids.map(id=>$(id).files[0]),r,mode='Static inspection'
  if(sample){
- const d=await (await fetch('demo.json')).json()
+ const d=await readJSON(await fetch('demo.json'),'Sample load')
  const file=(s,n)=>new File([Uint8Array.from(atob(s),x=>x.charCodeAt(0))],n)
  a=file(d.a,'memo1.so');b=file(d.b,'memo4.so');c=new File([d.fixture],'memo.json')
  if(!local){r=d.report;mode='SPL Memo · recorded CI results'}
@@ -55,8 +59,8 @@ async function run(sample){
  let cases,fixtureHash
  if(c){cases=JSON.parse(await c.text()).cases;if(!Array.isArray(cases)||!cases.length)throw Error('Expected a nonempty cases array.');fixtureHash=await digest(await c.arrayBuffer())}
  if(local){$('msg').textContent='Simulating paired transactions…'
- const resp=await fetch('/compare',{method:'POST',headers:{'X-Rootbit':'__SESSION_VALUE__','X-Lengths':inputs.map(x=>x.size).join(',')},body:new Blob(inputs)})
- r=await resp.json();if(!resp.ok)throw Error(r.error);mode=cloud?'Cloud execution · LiteSVM':'Local execution · LiteSVM'}
+ const resp=await fetch('/compare',{method:'POST',headers:{'X-Rootbit':'__SESSION_VALUE__','X-Lengths':inputs.map(x=>x.size).join(',')},body:new Blob(inputs,{type:'application/octet-stream'})})
+ r=await readJSON(resp,'Simulation');if(!resp.ok)throw Error(r.error);mode=cloud?'Cloud execution · LiteSVM':'Local execution · LiteSVM'}
  if(r&&(x.sha256!==r.before.sha256||y.sha256!==r.after.sha256||fixtureHash!==r.fixtureHash))throw Error('Report fingerprints differ.')
  output={mode,before:x,after:y,cases:cases?.length,fixtureHash,measurement:r}
  $('files').replaceChildren();$('cu').replaceChildren()

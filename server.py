@@ -1,5 +1,5 @@
 """Loopback UI with optional private Codespaces forwarding."""
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import os, secrets, sys, subprocess, tempfile, json, webbrowser
 ROOT=Path(__file__).resolve().parent
@@ -15,6 +15,9 @@ if SPACE:
     ORIGINS.add('https://'+PUBLIC)
 SESSION=secrets.token_hex(24)
 class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(100)
     def reply(self,body,status=200,mime='application/json'):
         self.send_response(status)
         self.send_header('Content-Type',mime)
@@ -32,8 +35,12 @@ class Handler(BaseHTTPRequestHandler):
             body=body.replace(b'__RUNNER_MODE__',b'cloud' if SPACE else b'local').replace(b'__SESSION_VALUE__',SESSION.encode())
         self.reply(body,mime='text/html; charset=utf-8' if self.path=='/' else 'application/json')
     def do_POST(self):
-        if self.path!='/compare' or self.headers.get('Host') not in HOSTS or self.headers.get('Origin') not in ORIGINS or self.headers.get('X-Rootbit')!=SESSION:
-            return self.send_error(403)
+        if self.path!='/compare' or self.headers.get('Host') not in HOSTS or not secrets.compare_digest(self.headers.get('X-Rootbit',''),SESSION):
+            return self.reply(b'{"error":"Session expired. Reload this tab."}',403)
+        # Forwarding proxies may rewrite Origin. Require a same-origin browser
+        # request and a per-process nonce; this server never enables CORS.
+        if self.headers.get('Sec-Fetch-Site')!='same-origin' and self.headers.get('Origin') not in ORIGINS:
+            return self.reply(b'{"error":"Open the forwarded port in a separate tab."}',403)
         try:
             lengths=list(map(int,self.headers['X-Lengths'].split(',')))
             if len(lengths)!=3 or any(not 0<n<=12*1024*1024 for n in lengths) or sum(lengths)!=int(self.headers['Content-Length']):
@@ -53,7 +60,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self.reply(json.dumps({'error':str(e)}).encode(),400)
 if __name__=='__main__':
-    with HTTPServer(('127.0.0.1',8765),Handler) as http:
+    with ThreadingHTTPServer(('127.0.0.1',8765),Handler) as http:
         print(URL,flush=True)
         if '--no-browser' not in sys.argv: webbrowser.open(URL)
         http.serve_forever()
