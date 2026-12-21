@@ -1,5 +1,9 @@
 # Rootbit Bench
 
+### [Cloud Pro preview](https://srmessisol.github.io/rootbit-bench/pro.html)
+
+Browser LiteSVM executes up to 256 cases in an isolated worker using the Rootbit Playground runtime pinned by SHA-256. Only CU and writable account data are compared. Local history stores the last 20 summaries without binaries. CI runs the bundled benchmarks on pull requests and publishes p95 deltas in Actions. No payment required.
+
 ### Rootbit Cloud · beta
 
 [Launch a GitHub Codespace](https://codespaces.new/SrMessiSOL/rootbit-bench). Sign in and confirm creation. The default container installs Solders and starts the UI on each start. Open **Ports → 8765 → Open in Browser** if necessary. Keep the port private. Pick two trusted binaries and a fixture or click Try SPL Memo for a fresh execution. Export JSON before leaving.
