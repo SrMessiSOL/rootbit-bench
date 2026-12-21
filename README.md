@@ -1,5 +1,12 @@
 # Rootbit Bench
 
+### Rootbit Cloud · beta
+
+[Launch a GitHub Codespace](https://codespaces.new/SrMessiSOL/rootbit-bench). Sign in and confirm creation. The default container installs Solders and starts the UI on each start. Open **Ports → 8765 → Open in Browser** if necessary. Keep the port private. Pick two trusted binaries and a fixture or click Try SPL Memo for a fresh execution. Export JSON before leaving.
+
+Uploads are processed in a temporary directory in your own GitHub environment. This runner is for trusted programs only. It is not a multi-tenant service. Codespaces usage may cost money. [Stop your workspace](https://github.com/codespaces) to stop compute and delete it when finished to release storage. Download anything needed first.
+
+
 [Interactive dashboard](https://srmessisol.github.io/rootbit-bench/) · [Reproduced run](https://github.com/SrMessiSOL/rootbit-bench/actions/runs/50744036775)
 
 Memo 4 emitted the message in program logs while Memo 1 did not. All 128 log outputs changed. CI success is a performance check, not a statement of equivalence. Other programs are single-build baselines from Solders 0.29.0.

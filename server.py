@@ -1,10 +1,19 @@
-"""Loopback-only UI. No hosted upload endpoint."""
+"""Loopback UI with optional private Codespaces forwarding."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-import sys, subprocess, tempfile, json, webbrowser
+import os, secrets, sys, subprocess, tempfile, json, webbrowser
 ROOT=Path(__file__).resolve().parent
 HOST='127.0.0.1:8765'
 URL='http://'+HOST
+SPACE=os.getenv('CODESPACE_NAME') if os.getenv('CODESPACES')=='true' else None
+DOMAIN=os.getenv('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN','app.github.dev')
+PUBLIC=f'{SPACE}-8765.{DOMAIN}' if SPACE else None
+HOSTS={HOST,'localhost:8765'}
+ORIGINS={URL,'http://localhost:8765'}
+if SPACE:
+    HOSTS.add(PUBLIC)
+    ORIGINS.add('https://'+PUBLIC)
+SESSION=secrets.token_hex(24)
 class Handler(BaseHTTPRequestHandler):
     def reply(self,body,status=200,mime='application/json'):
         self.send_response(status)
@@ -16,11 +25,14 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         files={'/':'compare.html','/demo.json':'demo.json'}
-        if self.headers.get('Host')!=HOST or self.path not in files:
+        if self.headers.get('Host') not in HOSTS or self.path not in files:
             return self.send_error(404)
-        self.reply((ROOT/'docs'/files[self.path]).read_bytes(),mime='text/html; charset=utf-8' if self.path=='/' else 'application/json')
+        body=(ROOT/'docs'/files[self.path]).read_bytes()
+        if self.path=='/':
+            body=body.replace(b'__RUNNER_MODE__',b'cloud' if SPACE else b'local').replace(b'__SESSION_VALUE__',SESSION.encode())
+        self.reply(body,mime='text/html; charset=utf-8' if self.path=='/' else 'application/json')
     def do_POST(self):
-        if self.path!='/compare' or self.headers.get('Host')!=HOST or self.headers.get('Origin')!=URL or self.headers.get('X-Rootbit')!='1':
+        if self.path!='/compare' or self.headers.get('Host') not in HOSTS or self.headers.get('Origin') not in ORIGINS or self.headers.get('X-Rootbit')!=SESSION:
             return self.send_error(403)
         try:
             lengths=list(map(int,self.headers['X-Lengths'].split(',')))
@@ -34,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
                     (d/name).write_bytes(data)
                 cases=json.loads(data)['cases']
                 if not isinstance(cases,list) or not 1<=len(cases)<=2000: raise ValueError('Use 1–2000 cases')
-                job=subprocess.run([sys.executable,str(ROOT/'bench.py'),'compare','--before','a.so','--after','b.so','--fixtures','cases.json'],cwd=d,capture_output=True,timeout=90)
+                job=subprocess.run([sys.executable,str(ROOT/'bench.py'),'compare','--before','a.so','--after','b.so','--fixtures','cases.json'],cwd=d,env={k:os.environ[k] for k in ("PATH","SYSTEMROOT","LANG","WINDIR") if k in os.environ},capture_output=True,timeout=90)
                 if job.returncode not in (0,1) or not (d/'report.json').is_file():
                     raise ValueError(job.stderr.decode(errors='replace')[-400:] or 'Runtime rejected input')
                 return self.reply((d/'report.json').read_bytes())

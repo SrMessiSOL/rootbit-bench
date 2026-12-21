@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{background:#0e1419;color:#eef4f7;margin:auto;max-width:1000px;padding:32px 5%;font:16px/1.5 system-ui}header,.actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid #36414b;padding-bottom:20px;font:bold 16px monospace}a,b,small{color:#7cecc4}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.05em;margin:30px 0 0}p,details{color:#b3c2cd}section{background:#182129;border:1px solid #34404a;padding:22px;border-radius:16px;margin:20px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px}label{display:block;border:1px dashed #556978;padding:18px;border-radius:10px;background:#111920;min-width:0}input{display:block;width:100%;margin-top:14px;color:#b3c2cd}button,input::file-selector-button{background:#2b3b47;color:white;border:0;border-radius:7px;font-weight:600;padding:10px;cursor:pointer}button{font-size:15px;padding:12px 18px}button:hover{filter:brightness(1.2)}#run{background:#7cecc4;color:#102422}button:disabled{opacity:.5}summary{cursor:pointer}code,pre{overflow-wrap:anywhere;white-space:pre-wrap;color:#cde1ec;font-size:13px}table{border-collapse:collapse;width:100%;text-align:right}th,td{padding:10px 4px;border-bottom:1px solid #35424a}th:first-child,td:first-child{text-align:left}#msg{color:#ffd292}#out{overflow-wrap:anywhere}h2{margin:0 0 10px}.scroll{overflow:auto}small{font:bold 12px monospace;letter-spacing:.06em}a{font-size:14px}button:focus-visible{outline:2px solid orange}</style>
 <header><span><b>◆</b> ROOTBIT / BENCH</span><a href="https://srmessisol.github.io/rootbit-bench/">Benchmark explorer ↗</a></header>
 <h1>Compare builds</h1><p id="intro"></p>
-<section><div class="grid"><label>01 · Baseline<input type=file id=a accept=".so"></label><label>02 · Candidate<input type=file id=b accept=".so"></label><label>03 · Fixtures <small id=optional></small><input type=file id=c accept=".json"></label></div>
+<section id="launch"><small>ROOTBIT CLOUD · BETA</small><h2>Run LiteSVM without installing it</h2><p>GitHub sign-in required. Compute and storage count toward your Codespaces quota and may incur charges. Files you select inside the workspace go to your GitHub environment.</p><div class="actions"><a href="https://codespaces.new/SrMessiSOL/rootbit-bench" target="_blank" rel="noopener">Open in GitHub Codespaces ↗</a><details><summary>How it works</summary><p>Confirm the workspace in GitHub. Wait for setup, then open port 8765 from Ports if the app doesn't open automatically. Keep it private. Use only trusted builds. Download your report, then stop the workspace and delete it when finished.</p></details></div></section><section><div class="grid"><label>01 · Baseline<input type=file id=a accept=".so"></label><label>02 · Candidate<input type=file id=b accept=".so"></label><label>03 · Fixtures <small id=optional></small><input type=file id=c accept=".json"></label></div>
 <p id=msg role=status></p><div class=actions><button id=demo>Try SPL Memo</button><button id=run>Compare files →</button></div></section>
 <section id=out hidden><small id=tag></small><h2 id=delta></h2><div class=scroll><table><thead><tr><th>File</th><th>Bytes</th><th>Code (.text)</th></tr></thead><tbody id=files></tbody></table></div><details><summary>SHA-256 fingerprints</summary><pre id=hash></pre></details><div id=compute hidden><h3>Compute units · p95</h3><div class=scroll><table><thead><tr><th>Group</th><th>Cases</th><th>Before</th><th>After</th></tr></thead><tbody id=cu></tbody></table></div><p id=logs></p></div><p id=note></p><button id=save>Download JSON</button></section>
 <details id=help><summary>Run a private comparison with LiteSVM</summary><p>Use trusted binaries only. In a Python 3.12 environment run:</p><pre>git clone https://github.com/SrMessiSOL/rootbit-bench.git
@@ -11,8 +11,15 @@ cd rootbit-bench
 python -m pip install solders==0.29.0
 python server.py</pre><p>Choose the two files and a JSON fixture in the local window. Up to 12 MiB per file and 2,000 cases. Only the local runner receives the files. Example for a program that accepts text without accounts:</p><pre>{"cases":[{"name":"hello","group":"short","text":"Hello"}]}</pre><a href="https://github.com/SrMessiSOL/rootbit-bench">Account fixtures & limitations ↗</a></details>
 <script>
-const $=id=>document.getElementById(id),local=location.origin==='http://127.0.0.1:8765',ids=['a','b','c']
-$('intro').textContent=local?'Local LiteSVM · Compare two programs on identical fixtures. Files stay on this computer.':'Inspect two Solana .so files in your browser. Files stay on your device. Use the local runner for custom compute measurements.'
+const $=id=>document.getElementById(id),runner='__RUNNER_MODE__',cloud=runner==='cloud',local=cloud||runner==='local',ids=['a','b','c']
+$('launch').hidden=local
+if(cloud){
+ document.title='Rootbit Cloud · Compare builds'
+ document.querySelector('h1').textContent='Rootbit Cloud'
+ $('help').hidden=true
+ $('help').insertAdjacentHTML('afterend','<p>Download reports before closing. <a href="https://github.com/codespaces" target="_blank" rel="noopener">Stop or delete this codespace ↗</a></p>')
+}
+$('intro').textContent=cloud?'Private workspace · Files are sent to your GitHub Codespace for simulation. Keep port 8765 private. Use trusted builds only. Compute and storage may incur charges.':local?'Local LiteSVM · Compare two programs on identical fixtures. Files stay on this computer.':'Inspect two Solana .so files in your browser. Files stay on your device. Use Cloud or the local runner to measure custom builds.'
 $('optional').textContent=local?'REQUIRED':'OPTIONAL'
 let output
 function row(id,values){const r=$(id).insertRow();for(const v of values)r.insertCell().textContent=v}
@@ -48,8 +55,8 @@ async function run(sample){
  let cases,fixtureHash
  if(c){cases=JSON.parse(await c.text()).cases;if(!Array.isArray(cases)||!cases.length)throw Error('Expected a nonempty cases array.');fixtureHash=await digest(await c.arrayBuffer())}
  if(local){$('msg').textContent='Simulating paired transactions…'
- const resp=await fetch('/compare',{method:'POST',headers:{'X-Rootbit':'1','X-Lengths':inputs.map(x=>x.size).join(',')},body:new Blob(inputs)})
- r=await resp.json();if(!resp.ok)throw Error(r.error);mode='Local execution · LiteSVM'}
+ const resp=await fetch('/compare',{method:'POST',headers:{'X-Rootbit':'__SESSION_VALUE__','X-Lengths':inputs.map(x=>x.size).join(',')},body:new Blob(inputs)})
+ r=await resp.json();if(!resp.ok)throw Error(r.error);mode=cloud?'Cloud execution · LiteSVM':'Local execution · LiteSVM'}
  if(r&&(x.sha256!==r.before.sha256||y.sha256!==r.after.sha256||fixtureHash!==r.fixtureHash))throw Error('Report fingerprints differ.')
  output={mode,before:x,after:y,cases:cases?.length,fixtureHash,measurement:r}
  $('files').replaceChildren();$('cu').replaceChildren()
@@ -60,7 +67,7 @@ async function run(sample){
  $('compute').hidden=!r
  if(r){for(const [name,g] of Object.entries(r.groups))row('cu',[name,g.n,g.before.p95,g.after.p95])
  $('logs').textContent=r.programLogChanges+' of '+r.cases+' cases changed program logs. '+(r.failed?'Check failed. Review JSON for details.':'Performance and state checks passed.')}
- $('note').textContent=r?'Logs are counted separately. Passing does not establish equivalent behavior.':'No execution or CU estimates. '+(c?cases.length+' cases supplied. ':'')+'Use the local runner below to measure CU.'
+ $('note').textContent=r?'Logs are counted separately. Passing does not establish equivalent behavior.':'No execution or CU estimates. '+(c?cases.length+' cases supplied. ':'')+'Use Cloud or the local runner to measure CU.'
  $('msg').textContent=sample?'Demo results use bundled Memo files only.':''
  $('out').hidden=false
  }catch(e){$('msg').textContent=e.message}finally{document.querySelectorAll('button,input').forEach(x=>x.disabled=false)}

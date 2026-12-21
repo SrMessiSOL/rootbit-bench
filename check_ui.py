@@ -1,6 +1,7 @@
 from playwright.sync_api import sync_playwright, expect
 from pathlib import Path
-import subprocess,sys,json
+import subprocess,sys,json,os
+cloud=os.getenv('CODESPACES')=='true'
 server=subprocess.Popen([sys.executable,'server.py','--no-browser'])
 static=subprocess.Popen([sys.executable,'-m','http.server','8766','--bind','127.0.0.1','--directory','docs'])
 try:
@@ -10,6 +11,9 @@ try:
             p=browser.new_page(viewport={'width':390,'height':844})
             p.on('pageerror',lambda e:print(e,flush=True))
             p.goto('http://127.0.0.1:8765/' if local else 'http://127.0.0.1:8766/compare.html')
+            if local and cloud:
+                expect(p.locator('h1')).to_have_text('Rootbit Cloud')
+                expect(p.locator('#launch')).to_be_hidden()
             p.click('#demo')
             expect(p.locator('#msg')).to_have_text('Demo results use bundled Memo files only.')
             expect(p.locator('#cu')).to_contain_text('8791')
@@ -29,7 +33,7 @@ try:
             p.click('#run')
             expect(p.locator('#msg')).to_contain_text('ELF64')
             expect(p.locator('#out')).to_be_hidden()
-            print('UI passed',local)
+            print('UI passed',local,cloud)
             p.close()
         browser.close()
 finally:
