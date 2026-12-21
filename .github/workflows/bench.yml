@@ -18,6 +18,13 @@ jobs:
       - run: python -m pip install solders==0.29.0
       - run: python bench.py compare --before memo1.so --after memo4.so --fixtures memo.json
       - run: python suite.py
+      - name: Exercise consumer regression check
+        uses: ./
+        with:
+          before: memo1.so
+          after: memo4.so
+          fixtures: memo.json
+      - run: cmp report.json "$RUNNER_TEMP/rootbit-result.json"
       - name: Publish performance checks
         if: always()
         run: python summary.py >> "$GITHUB_STEP_SUMMARY"

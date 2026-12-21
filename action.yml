@@ -1,0 +1,40 @@
+name: Rootbit Bench
+description: Compare two trusted Solana builds against the same LiteSVM fixtures.
+inputs:
+  before:
+    description: Baseline .so path
+    required: true
+  after:
+    description: Candidate .so path
+    required: true
+  fixtures:
+    description: JSON fixture path from a trusted baseline
+    required: true
+  limit:
+    description: Allowed p95 increase in percent
+    default: '0'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - shell: bash
+      env:
+        BEFORE: ${{ inputs.before }}
+        AFTER: ${{ inputs.after }}
+        FIXTURES: ${{ inputs.fixtures }}
+        LIMIT: ${{ inputs.limit }}
+      run: |
+        set -eu
+        dir=$(mktemp -d)
+        python -m venv "$dir/env"
+        py="$dir/env/bin/python"
+        "$py" -I -m pip install --disable-pip-version-check solders==0.29.0
+        code=0
+        "$py" -I "$GITHUB_ACTION_PATH/bench.py" compare --before "$BEFORE" --after "$AFTER" --fixtures "$FIXTURES" --limit "$LIMIT" --out "$dir/result" > "$dir/summary" || code=$?
+        if [ -s "$dir/result.json" ]; then
+          "$py" -I "$GITHUB_ACTION_PATH/summary.py" "$dir/result.json" >> "$GITHUB_STEP_SUMMARY"
+          cp "$dir/result.json" "$RUNNER_TEMP/rootbit-result.json"
+        fi
+        exit "$code"

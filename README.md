@@ -35,3 +35,36 @@ Compare writes report.json (including logs) and report.html (summary). Status 0 
 Two independent LiteSVM instances, same synthetic address and local payer. Each transaction simulates one instruction without committing state. Optional top-level program (base58) and accounts [{address,lamports,hex,owner}]. Cases have name, group, text or hex and optional keys [{address,writable}], payerSigner. No other signers or custom dependencies. Use trusted binaries only.
 Nearest-rank quantiles on paired successes by group. 64 distinct inputs/group here. P99 equals maximum. Logs are captured but excluded from comparison. Memo is primarily a logging program, so review those logs separately. No equivalence proof or mainnet prediction.
 Source binaries from https://github.com/LiteSVM/litesvm/tree/main/crates/litesvm/src/programs/elf (spl_memo-1.0.0.so and spl_memo-4.0.0.so). See prepare.py for hashes. SPL Memo is part of Solana Program Library, Apache-2.0. These are test artifacts, not verified deployments.
+
+### Check program changes in a separate repository
+
+Use the following workflow in a repository with trusted builds checked in. Replace PIN with the full reviewed rootbit-bench commit SHA. The workflow uses the base branch fixture to prevent changing the workload along with the candidate. The action compares the two supplied binaries and fails on state or return changes, any transaction errors or a p95 increase beyond the chosen percentage. Program logs are counted separately. A full JSON file stays on the temporary runner. The job summary contains aggregate metrics. Do not upload private raw reports to a public project.
+
+```yaml
+name: Compare program builds
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: before
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: after
+          persist-credentials: false
+      - uses: SrMessiSOL/rootbit-bench@PIN
+        with:
+          before: before/program.so
+          after: after/program.so
+          fixtures: before/fixtures.json
+          limit: '0'
+```
